@@ -74,18 +74,32 @@ netanalyzr demo --out demo.pcap
 ## How it works
 
 ```
- Scapy packet ──► parser.py ──► PacketInfo ──┬─► detectors.py ──► Alerts
- (live or pcap)                              └─► stats.py     ──► Traffic stats
-                                                       │
-                                        analyzer.py ◄──┘ ──► report.py (text / JSON / HTML)
+ Scapy packet ──► parser.py ──► PacketInfo ──┬─► detectors/ ──► Alerts
+ (live or pcap)                              └─► stats.py   ──► Traffic stats
+                                                     │
+                                       analyzer.py ◄─┘ ──► report.py (text / JSON / HTML)
 ```
 
-- **`parser.py`** reduces a raw Scapy packet to a small protocol-agnostic `PacketInfo`, so detectors never touch Scapy directly.
-- **`detectors.py`** holds one class per detection. Each is stateful but driven only by packet timestamps, which makes results **deterministic** and testable with no network access. Sliding windows and per-source cooldowns prevent alert storms.
-- **`stats.py`** tracks protocol mix, top talkers, top ports and a bytes-per-second timeline.
-- **`report.py`** renders the results. The HTML report escapes all packet-derived text.
+## Project structure
 
-Thresholds (scan size, flood rate, entropy cut-off) are constructor arguments on each detector, so you can tune them for your network.
+```
+src/netanalyzr/
+  cli.py            Command line: live, pcap, demo
+  analyzer.py       Ties parsing, detection and stats together
+  parser.py         Scapy packet -> PacketInfo (detectors never touch Scapy)
+  models.py         PacketInfo, Alert
+  stats.py          Protocol mix, top talkers/ports, bytes-per-second timeline
+  report.py         Text / JSON / HTML reports (HTML escapes packet-derived text)
+  demo.py           Synthetic capture that triggers every detector
+  detectors/        One module per detector (port_scan, syn_flood, arp_spoof,
+                    credentials, data_leak, dns_tunnel) + shared base
+tests/              pytest suite (builds packets with Scapy, no root needed)
+docs/detectors.md   Thresholds, design rules, how to add a detector
+examples/           Sample HTML and JSON reports
+.github/workflows/  CI (Python 3.10-3.13)
+```
+
+Detectors are stateful but driven only by packet timestamps, so results are **deterministic** and testable with no network access. Sliding windows and per-source cooldowns prevent alert storms. Thresholds are constructor arguments, so you can tune them (see [docs/detectors.md](docs/detectors.md)).
 
 ## Tests
 

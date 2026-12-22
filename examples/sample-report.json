@@ -1,0 +1,163 @@
+{
+  "summary": {
+    "packets": 260,
+    "bytes": 21670,
+    "duration_s": 22.3,
+    "protocols": {
+      "TCP": 254,
+      "DNS": 4,
+      "ARP": 2
+    },
+    "top_talkers": [
+      [
+        "192.0.2.10",
+        11326
+      ],
+      [
+        "198.51.100.77",
+        2160
+      ],
+      [
+        "203.0.113.100",
+        162
+      ],
+      [
+        "203.0.113.163",
+        162
+      ],
+      [
+        "203.0.113.180",
+        162
+      ]
+    ],
+    "top_ports": [
+      [
+        80,
+        151
+      ],
+      [
+        443,
+        60
+      ],
+      [
+        53,
+        4
+      ],
+      [
+        21,
+        2
+      ],
+      [
+        8080,
+        2
+      ]
+    ]
+  },
+  "alerts": [
+    {
+      "ts": 1700000015.243996,
+      "severity": "critical",
+      "kind": "syn_flood",
+      "message": "Possible SYN flood against 192.0.2.50: 100 SYNs in 1s",
+      "src": null,
+      "dst": "192.0.2.50",
+      "details": {
+        "syn_count": 100,
+        "window_s": 1.0
+      }
+    },
+    {
+      "ts": 1700000018.499993,
+      "severity": "critical",
+      "kind": "data_leak",
+      "message": "Possible data leak (payment card number) from 192.0.2.10 to 198.51.100.77:8080",
+      "src": "192.0.2.10",
+      "dst": "198.51.100.77",
+      "details": {
+        "indicator": "payment card number",
+        "dport": 8080,
+        "value": "[redacted]"
+      }
+    },
+    {
+      "ts": 1700000019.499993,
+      "severity": "critical",
+      "kind": "data_leak",
+      "message": "Possible data leak (AWS access key ID) from 192.0.2.10 to 198.51.100.77:8080",
+      "src": "192.0.2.10",
+      "dst": "198.51.100.77",
+      "details": {
+        "indicator": "AWS access key ID",
+        "dport": 8080,
+        "value": "[redacted]"
+      }
+    },
+    {
+      "ts": 1700000021.499993,
+      "severity": "critical",
+      "kind": "arp_spoof",
+      "message": "ARP spoofing suspected: 192.0.2.1 changed from aa:bb:cc:00:00:01 to de:ad:be:ef:00:66",
+      "src": "192.0.2.1",
+      "dst": null,
+      "details": {
+        "ip": "192.0.2.1",
+        "old_mac": "aa:bb:cc:00:00:01",
+        "new_mac": "de:ad:be:ef:00:66"
+      }
+    },
+    {
+      "ts": 1700000013.650002,
+      "severity": "high",
+      "kind": "port_scan",
+      "message": "Port scan from 198.51.100.77: 15 distinct host/port targets in 10s (vertical scan)",
+      "src": "198.51.100.77",
+      "dst": "192.0.2.50",
+      "details": {
+        "targets": 15,
+        "hosts": [
+          "192.0.2.50"
+        ],
+        "scan_type": "vertical"
+      }
+    },
+    {
+      "ts": 1700000016.499993,
+      "severity": "high",
+      "kind": "cleartext_credentials",
+      "message": "Cleartext credentials (password in form/query) sent to 192.0.2.50:80",
+      "src": "192.0.2.10",
+      "dst": "192.0.2.50",
+      "details": {
+        "indicator": "password in form/query",
+        "dport": 80,
+        "value": "[redacted]"
+      }
+    },
+    {
+      "ts": 1700000017.499993,
+      "severity": "high",
+      "kind": "cleartext_credentials",
+      "message": "Cleartext credentials (FTP/POP3 PASS command) sent to 192.0.2.50:21",
+      "src": "192.0.2.10",
+      "dst": "192.0.2.50",
+      "details": {
+        "indicator": "FTP/POP3 PASS command",
+        "dport": 21,
+        "value": "[redacted]"
+      }
+    },
+    {
+      "ts": 1700000022.499993,
+      "severity": "high",
+      "kind": "dns_tunnel",
+      "message": "DNS tunneling suspected to tunnel.example: long high-entropy label",
+      "src": "192.0.2.10",
+      "dst": "192.0.2.1",
+      "details": {
+        "domain": "tunnel.example",
+        "label_length": 52,
+        "entropy": 4.85
+      }
+    }
+  ]
+}
