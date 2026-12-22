@@ -21,7 +21,7 @@ Secrets are **never stored**: alerts record that a credential or card number was
 
 ```bash
 git clone https://github.com/Saumy05/NetAnalyzr.git
-cd NetAnalyzr
+cd NetAnalyzr/backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e .
 
@@ -71,6 +71,26 @@ netanalyzr demo --out demo.pcap
 | `--log FILE` | Append each alert as it fires (live mode prints them as they happen) |
 | `-i`, `-c`, `-t`, `-f` | Live mode: interface, packet count, timeout in seconds, BPF filter |
 
+## Web dashboard
+
+```bash
+# terminal 1: API
+cd backend && pip install -e '.[api]' && uvicorn netanalyzr.api:app --port 8000
+
+# terminal 2: dashboard (open http://localhost:5173)
+cd frontend && npm install && npm run dev
+```
+
+Drop a `.pcap` / `.pcapng` file onto the page (or press **Try the demo**) to see summary cards, a severity-sorted alert table, a traffic-over-time chart and bar charts for protocols, top talkers and top ports. Uploads are written to a temp file only while parsed and deleted immediately (25 MB and 200,000-packet limits, configurable with `NETANALYZR_MAX_UPLOAD_MB` / `NETANALYZR_MAX_PACKETS`). Live sniffing needs root and stays in the CLI.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/health` | Version and upload limit |
+| `POST /api/analyze` | Upload a capture (multipart `file`); returns summary, timeline and alerts |
+| `POST /api/demo` | Analyze the built-in synthetic capture |
+
+Interactive API docs are at `http://localhost:8000/docs`.
+
 ## How it works
 
 ```
@@ -83,32 +103,42 @@ netanalyzr demo --out demo.pcap
 ## Project structure
 
 ```
-src/netanalyzr/
-  cli.py            Command line: live, pcap, demo
-  analyzer.py       Ties parsing, detection and stats together
-  parser.py         Scapy packet -> PacketInfo (detectors never touch Scapy)
-  models.py         PacketInfo, Alert
-  stats.py          Protocol mix, top talkers/ports, bytes-per-second timeline
-  report.py         Text / JSON / HTML reports (HTML escapes packet-derived text)
-  demo.py           Synthetic capture that triggers every detector
-  detectors/        One module per detector (port_scan, syn_flood, arp_spoof,
-                    credentials, data_leak, dns_tunnel) + shared base
-tests/              pytest suite (builds packets with Scapy, no root needed)
-docs/detectors.md   Thresholds, design rules, how to add a detector
-examples/           Sample HTML and JSON reports
-.github/workflows/  CI (Python 3.10-3.13)
+backend/                     Python: analysis engine, CLI and HTTP API
+  src/netanalyzr/
+    cli.py                   Command line: live, pcap, demo
+    api.py                   FastAPI app: upload a capture, get JSON
+    analyzer.py              Ties parsing, detection and stats together
+    parser.py                Scapy packet -> PacketInfo (detectors never touch Scapy)
+    models.py                PacketInfo, Alert
+    stats.py                 Protocol mix, top talkers/ports, bytes-per-second timeline
+    report.py                Text / JSON / HTML reports (HTML escapes packet-derived text)
+    demo.py                  Synthetic capture that triggers every detector
+    detectors/               One module per detector (port_scan, syn_flood, arp_spoof,
+                             credentials, data_leak, dns_tunnel) + shared base
+  tests/                     pytest suite (builds packets with Scapy, no root needed)
+  pyproject.toml
+frontend/                    React + Vite dashboard
+  src/
+    App.jsx                  Upload / demo flow and layout
+    components/Dashboard.jsx Summary cards, alert table, traffic chart, bar lists
+    lib/                     API client, formatting and chart helpers
+  tests/                     vitest suite
+docs/detectors.md            Thresholds, design rules, how to add a detector
+examples/                    Sample HTML and JSON reports
 ```
 
 Detectors are stateful but driven only by packet timestamps, so results are **deterministic** and testable with no network access. Sliding windows and per-source cooldowns prevent alert storms. Thresholds are constructor arguments, so you can tune them (see [docs/detectors.md](docs/detectors.md)).
 
+
 ## Tests
 
 ```bash
-pip install -e '.[dev]'
-pytest
+cd backend && pip install -e '.[api,dev]' && pytest     # 28 tests
+cd frontend && npm install && npm test                  # 12 tests
 ```
 
-The 17 tests build packets with Scapy and check each detector's positive and negative cases, for example: a slow scan outside the time window is ignored, SYN-ACK replies don't count toward a flood, a card number with a bad checksum is ignored, traffic on port 443 isn't inspected, secrets are redacted, and the HTML report escapes injected markup. One test writes the demo capture to disk and reads it back, exactly as the CLI does.
+Backend tests build packets with Scapy and check each detector's positive and negative cases, for example: a slow scan outside the time window is ignored, SYN-ACK replies don't count toward a flood, a card number with a bad checksum is ignored, traffic on port 443 isn't inspected, and secrets are redacted. Round-trip tests write the demo capture to disk and read it back, exactly as the CLI and API do. API tests cover upload and demo, result ordering, secret redaction in responses, garbage / empty / oversized files, the packet cap, temp-file cleanup and the CORS policy. Frontend tests cover the formatting and chart helpers, the API client and the dashboard components, including that text taken from packets is escaped.
+
 
 ## Limitations
 

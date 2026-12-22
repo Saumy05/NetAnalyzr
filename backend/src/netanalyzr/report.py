@@ -41,11 +41,19 @@ def to_text(an: Analyzer) -> str:
     return "\n".join(lines)
 
 
+def to_dict(an: Analyzer, notes: List[str] | None = None) -> dict:
+    """Everything a client needs: summary, per-second traffic timeline and sorted alerts."""
+    first = an.stats.first_ts or 0.0
+    return {
+        "summary": an.stats.summary(top=8),
+        "timeline": [{"t": int(sec - first), "bytes": b} for sec, b in an.stats.timeline()],
+        "alerts": [a.to_dict() for a in _sorted(an.alerts)],
+        "notes": notes or [],
+    }
+
+
 def to_json(an: Analyzer) -> str:
-    return json.dumps(
-        {"summary": an.stats.summary(), "alerts": [a.to_dict() for a in _sorted(an.alerts)]},
-        indent=2,
-    )
+    return json.dumps(to_dict(an), indent=2)
 
 
 def _sparkline(points: List[int], width: int = 600, height: int = 80) -> str:

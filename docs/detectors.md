@@ -1,6 +1,6 @@
 # Detectors
 
-Every detector lives in `src/netanalyzr/detectors/`, consumes `PacketInfo` objects and yields `Alert`s. They keep their own state, use packet timestamps only (never the wall clock), and therefore give the same result every time for the same capture.
+Every detector lives in `backend/src/netanalyzr/detectors/`, consumes `PacketInfo` objects and yields `Alert`s. They keep their own state, use packet timestamps only (never the wall clock), and therefore give the same result every time for the same capture.
 
 | Detector | File | Triggers when | Default thresholds (constructor args) |
 |---|---|---|---|
@@ -29,8 +29,8 @@ analyzer = Analyzer(detectors=[PortScanDetector(threshold=8, window=5), SynFlood
 
 ## Adding a detector
 
-1. Create `src/netanalyzr/detectors/my_detector.py` with a subclass of `Detector` and a `name`.
+1. Create `backend/src/netanalyzr/detectors/my_detector.py` with a subclass of `Detector` and a `name`.
 2. Implement `process(self, pkt) -> Iterable[Alert]`.
 3. Import it in `detectors/__init__.py` and add it to `default_detectors()`.
-4. Add a positive and a negative test in `tests/test_detectors.py`.
-5. Extend the demo capture in `src/netanalyzr/demo.py` if you want it shown by `netanalyzr demo`.
+4. Add a positive and a negative test in `backend/tests/test_detectors.py`.
+5. Extend the demo capture in `backend/src/netanalyzr/demo.py` if you want it shown by `netanalyzr demo`.
